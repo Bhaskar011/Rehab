@@ -1,0 +1,32 @@
+const symbols = {
+ camera:'<rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 5-3q1-.5 1 .6v8.8q0 1.1-1 .6l-5-3"/>',
+ history:'<path d="M3 11a9 9 0 1 1 2 7M3 4v7h6M12 7v5l3 2"/>',
+ chart:'<path d="M4 3v16q0 1 1 1h16M8 14l4-5 4 3 5-7"/>',
+ help:'<circle cx="12" cy="12" r="9.5"/><path d="M9.2 9a2.9 2.9 0 1 1 4.3 2.55Q12 12.4 12 14M12 17h.02"/>',
+ settings:'<path d="m10 2-.5 2.5-2 .9-2.2-1.2-2.6 4.5L5 10v3.5l-2.3 1.6 2.6 4.5 2.3-1.1 2 .9L10 22h4l.5-2.6 2-.9 2.3 1.1 2.5-4.5-2.3-1.6V10l2.3-1.3-2.6-4.5-2.2 1.2-2-.9L14 2Z"/><circle cx="12" cy="12" r="3.6"/>',
+ body:'<path d="m2 6 7 3h6l7-3M9 9l-1 12m7-12 1 12M8.5 16h7"/><circle cx="12" cy="4.5" r="2.5"/>',
+ repeat:'<path d="M4 11V9q0-4 4-4h12m-3-3 3 3-3 3m3 5v2q0 4-4 4H4m3 3-3-3 3-3"/>',
+ book:'<path d="M12 6c-3-2-7-2-10-2v15c3 0 7 0 10 2 3-2 7-2 10-2V4c-3 0-7 0-10 2v15"/>',
+ pose:'<circle cx="12" cy="4" r="2"/><path d="M4 6.5 12 10l8-3.5M12 10v5m-5 6 5-6 5 6"/><circle cx="4" cy="6" r="1"/><circle cx="20" cy="6" r="1"/><circle cx="7" cy="21" r="1"/><circle cx="17" cy="21" r="1"/>',
+ expand:'<path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/>',
+ compress:'<path d="M9 4v5H4m16 0h-5V4M4 15h5v5m6 0v-5h5"/>',
+ angle:'<path d="M21 19H3L17 4M12 19a9 9 0 0 0-2.7-6.4"/>',
+ activity:'<path d="M2 12h5l3-9 4.5 18 3-9H22"/>',
+ timer:'<circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 0v3m6 3 2-2m-8 4v4"/>',
+ spark:'<path d="M10 4c1.2 6.2 1.9 7 8 8.5-6.1 1.2-6.9 2-8 8.5-1.3-6.5-2-7.3-8-8.5C8 11 8.8 10.2 10 4ZM19 1v6m-3-3h6m-3 13v5m-2.5-2.5h5"/>',
+ volume:'<path d="M3 9h4l5-4v14l-5-4H3zM16 8q3 4 0 8m3-11q6 7 0 14"/>',
+ mute:'<path d="M3 9h4l5-4v14l-5-4H3zM17 10l5 5m0-5-5 5"/>',
+ list:'<path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/>',
+ file:'<path d="M14 2H6q-2 0-2 2v16q0 2 2 2h12q2 0 2-2V8zm0 0v6h6M8 12h8m-8 4h6"/>',
+ play:'<path fill="currentColor" d="M6 4q0-2 2-1l13 8q1.5 1 0 2L8 21q-2 1-2-1Z"/>',
+ pause:'<path d="M8 5v14m8-14v14" stroke-width="4"/>',
+ stop:'<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/>',
+ shield:'<path d="M12 2 3 6v6q0 6 9 10 9-4 9-10V6ZM8 12l3 3 5-6"/>',
+ check:'<path d="m5 12 5 5L20 7"/>',
+ close:'<path d="m6 6 12 12M6 18 18 6"/>',
+ download:'<path d="M3 16v4q0 1 1 1h16q1 0 1-1v-4M12 3v12m-5-5 5 5 5-5"/>',
+ printer:'<path d="M6 8V3h12v5M6 17H3a1 1 0 0 1-1-1v-6q0-2 2-2h16q2 0 2 2v6a1 1 0 0 1-1 1h-3M6 14h12v7H6ZM18 11h.1"/>',
+ mail:'<rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/>'
+}
+export const icon = name => '<svg aria-hidden="true" class="ico" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none">'+symbols[name]+'</svg>'
+

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RehabFlow · Shoulder Raises</title>
+  <meta name="description" content="Practice shoulder raises with private, on-device motion tracking, form cues and progress reports. Try a camera-free demonstration.">
+  <meta name="theme-color" content="#058574">
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="preload" href="assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap bar">
+    <a class="brand" href="#session"><img src="assets/mark.svg" width="40" height="40" alt="">RehabFlow</a>
+    <nav aria-label="Main">
+      <a href="#session"><i data-i="camera"></i>Session</a>
+      <a href="#history"><i data-i="history"></i>History</a>
+      <a href="#progress"><i data-i="chart"></i>Progress</a>
+    </nav>
+    <div class="tools">
+      <button class="iconbtn" data-action="help" aria-label="Help" title="Help"><i data-i="help"></i></button>
+      <button class="iconbtn" data-action="settings" aria-label="Settings" title="Settings"><i data-i="settings"></i></button>
+      <span class="divider"></span>
+      <button class="avatar" data-action="profile" aria-label="Edit profile" title="Edit profile">RF</button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div id="session">
+    <div class="pagehead">
+      <div>
+        <h1>Shoulder Raises</h1>
+        <div class="subtitle"><i data-i="body"></i>Upper body <span class="sep"></span><i data-i="repeat"></i>5 reps per arm</div>
+      </div>
+      <div class="actions" id="main-actions"></div>
+    </div>
+    <div class="dashboard">
+      <section class="stage" aria-label="Exercise view" id="stage">
+        <div class="frame" id="frame">
+          <div class="shot" id="shot" role="img" aria-label="Demonstration of a shoulder raise"></div>
+          <video id="camera" playsinline muted hidden></video>
+          <svg id="bones" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+        <div class="stage-top">
+          <span id="status" class="status"></span>
+          <button class="glass" data-action="pose" title="Toggle pose overlay" aria-label="Pose overlay" aria-pressed="true"><i data-i="pose"></i></button>
+          <button class="glass" data-action="expand" title="Expand view" aria-label="Expand view"><i data-i="expand"></i></button>
+        </div>
+        <div class="stage-bottom" id="stage-actions"></div>
+      </section>
+      <div class="side">
+        <section class="panel metrics">
+          <div class="panel-head"><h2>Session overview</h2><span class="time"><i data-i="timer"></i><span id="clock">00:13</span></span></div>
+          <div id="people" hidden></div>
+          <div id="arms"></div>
+          <div class="reading">
+            <div><div class="label"><i data-i="angle"></i>Shoulder angle</div><strong id="angle"></strong></div>
+            <div><div class="label"><i data-i="activity"></i>Movement</div><strong id="phase"></strong></div>
+          </div>
+        </section>
+        <section class="coach panel">
+          <svg id="waves" viewBox="0 0 440 78" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div class="panel-head"><h2><i data-i="spark"></i>AI Coach</h2><button class="iconbtn" data-action="sound"></button></div>
+          <p id="cue" aria-live="polite"></p>
+        </section>
+      </div>
+    </div>
+    <section class="panel log">
+      <div class="panel-head">
+        <h2><i data-i="list"></i>Rep history<span id="count"></span></h2>
+        <button class="textbtn" data-action="report"><i data-i="file"></i>View report</button>
+      </div>
+      <div id="reps"></div>
+    </section>
+  </div>
+  <div id="other" hidden></div>
+  <footer><span><i data-i="shield"></i>Camera processing stays on your device</span><button data-action="about">About RehabFlow</button></footer>
+</main>
+<dialog id="modal" aria-labelledby="modal-title"></dialog>
+<div id="toast" role="status" hidden></div>
+<noscript>This exercise tracker needs JavaScript enabled.</noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
