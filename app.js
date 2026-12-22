@@ -58,7 +58,7 @@ function fit(){
   frame.style.inset='0'
   // Pin the head to the top edge and keep the extended hand within the viewport.
   if(!contain){
-    frame.style.left=(w-fw)*.14+'px'
+    frame.style.left=(w-fw)*($('shot').classList.contains('mirror') ? .86 : .14)+'px'
     frame.style.right='auto'
     frame.style.bottom='auto'
   }
@@ -118,6 +118,7 @@ function renderDemo(){
   if(frameKey!==[key,left,angle].join()){
     frameKey=[key,left,angle].join()
     $('shot').className='shot '+key+(left?' mirror':'')
+    fit()
     const [w,h,svg]=demoPicture(key,left,angle)
     bones.setAttribute('viewBox','0 0 '+w+' '+h)
     bones.innerHTML=svg
@@ -180,6 +181,43 @@ modal.addEventListener('click',e=>{
   }
 })
 const checkbox=(id,label,value)=>'<label class="options">'+label+'<input type="checkbox" id="'+id+'" '+(value?'checked':'')+'></label>'
+// Warm up the same model that the live session will use. No camera is needed for this check.
+let warmup=null,warmTimer
+function warmModel(){
+  clearTimeout(warmTimer)
+  if(!warmup){
+    warmup=(async()=>{
+      let detector
+      try{
+        const image=new Image()
+        image.src=new URL('assets/shoulder.png',import.meta.url).href
+        await image.decode()
+        detector=await loadModel(1)
+        const sample=document.createElement('canvas')
+        sample.width=640;sample.height=427
+        sample.getContext('2d').drawImage(image,0,0,sample.width,sample.height)
+        const result=detector.detectForVideo(sample,performance.now())
+        return {detector,verified:!!result.landmarks[0]?.[12]}
+      }catch{
+        detector?.close()
+        return {}
+      }
+    })()
+  }
+  return warmup
+}
+function checkDevice(){
+  const message=$('compatibility')
+  const promise=warmModel()
+  promise.then(({detector,verified})=>{
+    if(promise!==warmup)return
+    message.textContent=verified?'Pose tracking ready on this device.':detector?'Model loaded. Check your framing before you begin.':'Pose tracking unavailable. Use a recent version of Chrome, Safari or Firefox, or try the demo.'
+    if(!detector){warmup=null;return}
+    warmTimer=setTimeout(()=>{
+      if(warmup===promise){warmup=null;detector.close()}
+    },60000)
+  })
+}
 function setup(){
   if(mode==='live'){location.hash='session';return}
   openPanel('Set up your session',
@@ -187,8 +225,9 @@ function setup(){
     '<label class="field">People in frame<select id="capacity">'+Array.from({length:10},(_,i)=>'<option value="'+(i+1)+'">'+(i?i+1+' people':'Just me')+'</option>').join('')+'</select></label>'+
     '<label class="field">Shoulder angle target<select id="goal">'+[75,90,105,120,135,150,165].map(n=>'<option value="'+n+'" '+(n===prefs.goal?'selected':'')+'>'+n+'°'+(n===150?' (project default)':'')+'</option>').join('')+'</select></label>'+
     '<p class="note notice">Use only a range approved by your clinician. Stop if you feel pain. This prototype can misread movement.</p>'+
-    checkbox('keep','Save reports on this device',prefs.save)+'<p class="minor">'+muted+' Get everyone’s consent before starting.</p>'+
+    checkbox('keep','Save reports on this device',prefs.save)+'<p class="minor">'+muted+' Get everyone’s consent before starting.</p><p class="minor" id="compatibility" role="status">Checking pose tracking on a sample image…</p>'+
     actions(button('try','Try demo','play'),button('enable','Enable camera','camera','primary')))
+  checkDevice()
 }
 async function enable(){
   limit=+$('capacity').value
@@ -209,7 +248,14 @@ async function enable(){
     if(token!==runId)return
     issue='model'
     $('prepare').textContent='Loading the on-device pose model. Your session will begin as soon as it’s ready.'
-    const detector=await loadModel(limit)
+    const pending=warmModel()
+    warmup=null
+    const {detector}=await pending
+    if(!detector)throw Error('unsupported')
+    if(limit!==1){
+      try{await detector.setOptions({numPoses:limit})}
+      catch(e){detector.close();throw e}
+    }
     if(token!==runId){detector.close();return}
     model=detector
     requesting=false

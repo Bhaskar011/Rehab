@@ -79,3 +79,9 @@ details{border-top:1px solid var(--border);padding:12px 0}summary{font-weight:65
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{body:has(dialog[open]){overflow:visible}body>*:not(dialog){display:none!important}dialog[open]{position:static;display:block;border:0;width:100%;max-height:none;max-width:none;box-shadow:none;padding:0;overflow:visible}dialog::backdrop{background:white}dialog button,dialog .dialog-actions,dialog select{display:none}.scroll{overflow:visible}.scroll table{min-width:0}}
 
+
+@media(min-width:851px){.coach p{min-height:4.6em}}
+@media(min-width:851px) and (max-width:1180px){.wrap{width:93%}.metrics{padding:20px}.side{gap:16px}.coach{padding:20px 20px 42px}.metrics{gap:19px}}
+@media(max-width:975px) and (min-width:851px){.metrics{padding:16px;gap:14px}.coach{padding:15px 16px 36px}}
+@media(max-width:715px){.stage-top .glass{height:40px;width:40px}.stage-bottom .btn{height:42px}.coach p{min-height:4.6em}}
+#compatibility{color:var(--deep);font-weight:600}
