@@ -15,11 +15,11 @@ const pill=(x,y,label,k)=>{
   const w=(label.length*8.8+22)*k
   return '<g transform="translate('+x+' '+y+')"><rect x="'+(-w/2)+'" y="'+(-16*k)+'" width="'+w+'" height="'+(32*k)+'" rx="'+9*k+'" fill="#0a3435" fill-opacity=".88"/><text y="'+(5.5*k)+'" font-size="'+16*k+'" font-family="DM, sans-serif" font-weight="700" text-anchor="middle" fill="white">'+label+'</text></g>'
 }
-export function skeleton(points,k,activeLeft,value,alert=false,who=null){
+export function skeleton(points,k,activeLeft,value,alert=false,who=null,anchor=null){
   const tint=alert?'#ff926a':'#26f3c6'
   const shoulder=points[activeLeft?11:12], elbow=points[activeLeft?13:14], hip=points[activeLeft?23:24]
   let graphic=''
-  if(value>25 && visible(shoulder) && visible(elbow) && visible(hip)){
+  if(anchor===null && value>25 && visible(shoulder) && visible(elbow) && visible(hip)){
     const {x,y}=shoulder
     const start=Math.atan2(elbow.y-y,elbow.x-x)
     const end=Math.atan2(hip.y-y,hip.x-x)
@@ -32,6 +32,11 @@ export function skeleton(points,k,activeLeft,value,alert=false,who=null){
     graphic+=pill(...pos(start+diff/2,radius+38*k),Math.round(value)+'°',k)
   }
   const pairs=[[16,14],[14,12],[12,11],[11,13],[13,15],[11,23],[23,24],[24,12],[23,25],[25,27],[24,26],[26,28]]
+  if(anchor===0)pairs.push([2,5],[7,8])
+  if(anchor!==null && visible(points[anchor]) && Number.isFinite(value)){
+    const p=points[anchor]
+    graphic+=pill(p.x+(activeLeft?1:-1)*58*k,p.y-12*k,Math.round(value)+'°',k)
+  }
   const ids=new Set()
   for(const [i,j] of pairs){
     if(!visible(points[i])||!visible(points[j]))continue
@@ -55,10 +60,10 @@ export function drawWaves(el){
     el.innerHTML+='<path d="M-15 '+(40+35*a)+' C92 '+(32+98*a)+' 124 '+(116-85*a)+' 236 '+(55+18*a)+' S362 '+(-28+92*a)+' 457 '+(34+20*a)+'" stroke="#27bea6" stroke-opacity="'+(.23+.12*a)+'" stroke-width=".9" fill="none"/>'
   }
 }
-export const armTrack=(side,num)=>'<div class="arm"><div class="row"><span>'+side+' arm</span><span><b>'+num+'</b> / 5 reps</span></div><div class="track">'+[1,2,3,4,5].map(i=>'<span class="'+(i<=num?'on':'')+'"></span>').join('')+'</div></div>'
+export const armTrack=(side,num,max)=>'<div class="arm"><div class="row"><span>'+side+'</span><span><b>'+num+'</b> / '+max+' reps</span></div><div class="track">'+Array.from({length:max},(_,i)=>i+1).map(i=>'<span class="'+(i<=num?'on':'')+'"></span>').join('')+'</div></div>'
 export function table(reps){
   if(!reps.length)return '<div class="empty"><p>Completed reps will appear here.</p></div>'
-  return '<table><thead><tr><th>Rep</th><th>Arm</th><th>Peak angle</th><th class="detail">Range of motion</th><th class="detail">Duration</th><th class="detail">Form score</th><th>Grade</th></tr></thead><tbody>'+
+  return '<table><thead><tr><th>Rep</th><th>Side</th><th>Peak angle</th><th class="detail">Range of motion</th><th class="detail">Duration</th><th class="detail">Form score</th><th>Grade</th></tr></thead><tbody>'+
    reps.map((r,i)=>'<tr><td>'+String(i+1).padStart(2,'0')+'</td><td>'+r.arm+'</td><td>'+r.peak+'°</td><td class="detail">'+r.rom+'°</td><td class="detail">'+r.duration.toFixed(1)+'s</td><td class="detail">'+r.score+'%</td><td><span class="badge '+(r.score>90?'':r.score>=75?'good':'improve')+'">'+grade(r.score)+'</span></td></tr>').reverse().join('')+'</tbody></table>'
 }
 

@@ -1,21 +1,26 @@
 import {icon} from './icons.js'
-import {loadModel,associate,mean,review,grade} from './tracker.js'
-import {demoReps,demoPicture,skeleton,drawWaves,armTrack,table} from './view.js'
+import {loadModel,associate,review,grade} from './tracker.js'
+import {skeleton,drawWaves,armTrack,table} from './view.js'
+import {categories,byId,photoClass,sides,total,dose,cueFor} from './catalog.js'
+import {demonstration} from './demo.js'
+import {avg,date,limitFor,peaks,timer,buildMessage,composeURL,csv} from './reports.js'
+import {library,recordPage,stats} from './pages.js'
 const $=id=>document.getElementById(id)
 const modal=$('modal'),video=$('camera'),stage=$('stage'),frame=$('frame'),bones=$('bones')
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const button=(action,label,symbol,style='')=>'<button class="btn '+style+'" data-action="'+action+'">'+(symbol?icon(symbol):'')+label+'</button>'
 const actions=(...a)=>'<div class="dialog-actions">'+a.join('')+'</div>'
 const start=()=>button('start','Start session','camera','primary')
-const timer=ms=>[Math.floor(ms/60000),Math.floor(ms/1000)%60].map(n=>String(n).padStart(2,'0')).join(':')
-const date=t=>new Date(t).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})
 const muted='Camera processing, angle estimates and form cues run in your browser. No video is recorded or uploaded.'
 function read(k,f){try{return JSON.parse(localStorage.getItem('rehabflow-'+k))??f}catch{return f}}
 function save(k,v){try{localStorage.setItem('rehabflow-'+k,JSON.stringify(v));return true}catch{return false}}
 const prefs={sound:false,overlay:true,save:true,name:'',goal:150,...read('settings',{})}
 let records=read('history',[]),mode='preview',elapsed=13250,lastTick=0,selected=0,people=[],limit=1,paused=true,model=null,stream,runId=0,frameKey,viewKey,reportRows,reportIndex=0,toastID,timeoutID,lastVideoTime,group=false,requesting=false,summaryMessage='',audio
+let exercise=byId('shoulder'),plan={},reportHistory=false
+const defaults=ex=>({exercise:ex.id,goal:ex.goal,per:ex.reps,side:'Both',hold:ex.hold})
+const sessionURL=()=>'session/'+exercise.id
 const demo=()=>mode==='preview'||mode==='demo'
-const current=()=>people[selected]||{id:1,reps:[],phase:'Ready',cue:'Step into view with both arms resting by your sides.'}
+const current=()=>people[selected]||{id:1,reps:[],phase:'Ready',cue:exercise.start}
 document.querySelectorAll('[data-i]').forEach(el=>el.outerHTML=icon(el.dataset.i))
 drawWaves($('waves'))
 function toast(message){
@@ -58,9 +63,10 @@ function fit(){
   frame.style.inset='0'
   // Pin the head to the top edge and keep the extended hand within the viewport.
   if(!contain){
-    frame.style.left=(w-fw)*($('shot').classList.contains('mirror') ? .86 : .14)+'px'
+    frame.style.left=(w-fw)*(exercise.id==='shoulder'?($('shot').classList.contains('mirror') ? .86 : .14):.5)+'px'
     frame.style.right='auto'
     frame.style.bottom='auto'
+    if(mode==='demo'&&exercise.id!=='shoulder')frame.style.top=(h-fw/ratio)*.5+'px'
   }
 }
 new ResizeObserver(fit).observe(stage)
@@ -89,42 +95,50 @@ function showData(){
   $('angle').textContent=p.value==null?'—':Math.round(p.value)+'°'
   $('phase').textContent=p.phase
   if($('cue').textContent!==p.cue)$('cue').textContent=p.cue
+  const caption=n+'/'+total(exercise,plan.per,plan.side)+' reps · '+p.cue
+  if($('live-caption').textContent!==caption)$('live-caption').textContent=caption
   let key=[mode,n,people.length,selected].join('/')
   if(viewKey===key)return
   viewKey=key
-  $('arms').innerHTML=armTrack('Right',Math.min(n,5))+armTrack('Left',Math.max(n-5,0))
+  const max=total(exercise,plan.per,plan.side)
+  $('arms').innerHTML=sides(exercise,plan.side).map((side,i)=>{
+    const name=exercise.unit?(side+' '+exercise.unit):'Repetitions'
+    return armTrack(name,Math.min(plan.per,Math.max(0,n-i*plan.per)),plan.per)
+  }).join('')+(max===plan.per?'<div class="row minor"><span>Target '+plan.goal+'°</span><span>Hold '+plan.hold+' s</span></div>':'')
   $('count').textContent=n
   $('reps').innerHTML=table(p.reps)
   document.querySelector('.log [data-action=report]').disabled=!people.some(x=>x.reps.length)
   $('people').hidden=!group||!people.length
   if(!$('people').hidden){
-    $('people').innerHTML='<select id="participant" aria-label="Participant">'+people.map((x,i)=>'<option value="'+i+'" '+(selected===i?'selected':'')+'>Person '+x.id+' · '+x.reps.length+' / 10 reps</option>').join('')+'</select>'
+    $('people').innerHTML='<select id="participant" aria-label="Participant">'+people.map((x,i)=>'<option value="'+i+'" '+(selected===i?'selected':'')+'>Person '+x.id+' · '+x.reps.length+' / '+max+' reps</option>').join('')+'</select>'
   }
 }
+function heading(){
+  $('session-title').textContent=exercise.name
+  $('prescription').innerHTML=icon('body')+exercise.area+'<span class="sep"></span>'+icon('repeat')+dose(exercise,plan.per,plan.side)+'<span class="sep"></span>'+icon('camera')+exercise.view+' view'
+  $('shot').setAttribute('aria-label',exercise.name+' demonstration')
+  $('metric').textContent=exercise.metric
+  const nav=document.querySelector('nav a[href^="#session"]')
+  nav.href='#'+sessionURL()
+}
 function renderDemo(){
-  const count=Math.min(10,Math.floor(elapsed/4000))
-  const part=elapsed%4000
-  const key=count===10||part<650?'down':part<1700?'mid':part<2750?'up':part<3800?'mid':'down'
-  const left=count>=5
-  const angle=key==='mid'?103:key==='up'?demoReps[count].peak:15
-  const phase=count>=10?'Complete':key==='down'?'Ready':key==='up'?'Peak':part>2750?'Lowering':'Raising'
-  const cue=count===10?'Demo complete. Start a session when you’re ready to use your camera.':
-    phase==='Ready'?'Relax your shoulders before lifting your '+(left?'left':'right')+' arm.':
-    phase==='Peak'?'Pause briefly at the top. Stay within a comfortable range.':
-    phase==='Lowering'?'Lower your arm slowly to your side, keeping your torso steady.':
-    'Great control! Keep your elbow straight and your shoulders level as you raise your arm.'
-  if(people[0] && people[0].reps.length<count && mode==='demo')chime()
-  people=[{id:1,value:angle,phase,cue,reps:demoReps.slice(0,count)}]
-  if(frameKey!==[key,left,angle].join()){
-    frameKey=[key,left,angle].join()
-    $('shot').className='shot '+key+(left?' mirror':'')
+  const state=demonstration(exercise,elapsed,mode==='preview',prefs.overlay)
+  if(people[0]&&people[0].reps.length<state.person.reps.length&&mode==='demo')chime()
+  people=[state.person]
+  if(frameKey!==state.cls){
+    frameKey=state.cls
+    $('shot').className=state.cls
     fit()
-    const [w,h,svg]=demoPicture(key,left,angle)
+  }
+  if(state.inner)$('shot').innerHTML=state.inner
+  else $('shot').replaceChildren()
+  if(state.pic){
+    const {w,h,svg}=state.pic
     bones.setAttribute('viewBox','0 0 '+w+' '+h)
     bones.innerHTML=svg
-  }
+  }else bones.innerHTML=''
   showData()
-  if(count===10){
+  if(state.done){
     paused=true
     controls()
     $('stage-actions').innerHTML=button('restart','Replay demo','repeat')+button('report','View report','file')
@@ -135,10 +149,12 @@ function renderDemo(){
 }
 function reset(){
   release()
-  mode='preview';elapsed=13250;paused=true;selected=0;people=[];group=false;summaryMessage=''
+  plan=defaults(exercise)
+  mode='preview';elapsed=exercise.id==='shoulder'?13250:Math.min(3,exercise.reps-1)*(3800+exercise.hold*1000)+2100
+  paused=true;selected=0;people=[];group=false;summaryMessage=''
   frameKey=viewKey=null
   $('shot').hidden=false;video.hidden=true
-  expand(false);controls();renderDemo()
+  heading();expand(false);controls();renderDemo()
 }
 function setPause(value){
   paused=value
@@ -227,12 +243,19 @@ function checkDevice(){
     },60000)
   })
 }
+const selectField=(id,label,choices,value)=>'<label class="field">'+label+'<select id="'+id+'">'+choices.map(([v,title])=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+title+'</option>').join('')+'</select></label>'
 function setup(){
-  if(mode==='live'){location.hash='session';return}
-  openPanel('Set up your session',
-    '<p>Face the camera and step back until your hips and hands are visible, even with your arm raised. Start with your right arm.</p>'+
-    '<label class="field">People in frame<select id="capacity">'+Array.from({length:10},(_,i)=>'<option value="'+(i+1)+'">'+(i?i+1+' people':'Just me')+'</option>').join('')+'</select></label>'+
-    '<label class="field">Shoulder angle target<select id="goal">'+[75,90,105,120,135,150,165].map(n=>'<option value="'+n+'" '+(n===prefs.goal?'selected':'')+'>'+n+'°'+(n===150?' (project default)':'')+'</option>').join('')+'</select></label>'+
+  if(mode==='live'){closePanel();location.hash=sessionURL();return}
+  const e=exercise,configured=prefs.plans?.[e.id]||defaults(e)
+  if(e.id==='shoulder'&&!prefs.plans?.shoulder&&e.goals.includes(prefs.goal))configured.goal=prefs.goal
+  const both=e.view==='Front'?'Both sides':'Both · turn between'
+  openPanel('Set up your session','<h3>'+e.name+' · '+e.view+' view</h3><p>'+e.start+'</p>'+
+    '<div class="plan-grid">'+
+    selectField('capacity','People in frame',Array.from({length:10},(_,i)=>[i+1,i?i+1+' people':'Just me']),1)+
+    selectField('goal',e.metric+' target',e.goals.map(n=>[n,n+'°']),configured.goal)+
+    selectField('per',e.unit?'Reps per '+e.unit:'Repetitions',[1,2,3,4,5,6,8].map(n=>[n,n]),configured.per)+
+    selectField('hold','Hold time',[.2,.3,.5,1,2,3,5,10,15].map(n=>[n,n+' s']),configured.hold)+
+    (e.unit?selectField('side','Working side',[['Both',both],['Right','Right only'],['Left','Left only']],configured.side):'')+'</div>'+
     '<p class="note notice">Use only a range approved by your clinician. Stop if you feel pain. This prototype can misread movement.</p>'+
     checkbox('keep','Save reports on this device',prefs.save)+'<p class="minor">'+muted+' Get everyone’s consent before starting.</p><p class="minor" id="compatibility" role="status">Checking pose tracking on a sample image…</p>'+
     actions(button('try','Try demo','play'),button('enable','Enable camera','camera','primary')))
@@ -240,7 +263,8 @@ function setup(){
 }
 async function enable(){
   limit=+$('capacity').value
-  prefs.goal=+$('goal').value
+  const requested={exercise:exercise.id,per:+$('per').value,hold:+$('hold').value,goal:+$('goal').value,side:$('side')?.value||'Both'}
+  prefs.plans={...prefs.plans,[exercise.id]:requested}
   prefs.save=$('keep').checked
   save('settings',prefs)
   const token=++runId
@@ -269,7 +293,9 @@ async function enable(){
     model=detector
     requesting=false
     closePanel()
-    location.hash='session'
+    location.hash=sessionURL()
+    plan=requested
+    heading()
     mode='live';summaryMessage='';people=[];selected=0;elapsed=0;group=limit>1;lastVideoTime=-1
     $('shot').hidden=true;video.hidden=false
     bones.innerHTML=''
@@ -291,19 +317,19 @@ function processFrame(t){
   const result=model.detectForVideo(video,t)
   const w=video.videoWidth,h=video.videoHeight
   const poses=result.landmarks.map(p=>p.map(k=>({x:k.x*w,y:k.y*h,visibility:k.visibility})))
-  let svg='',active=associate(people,poses,limit,elapsed,prefs.goal,w)
+  let svg='',active=associate(people,poses,limit,elapsed,plan.goal,w,plan)
   for(const p of active){
     const rep=p.process(p.points,elapsed)
     if(rep){activity();if(p===current())chime()}
     if(prefs.overlay){
       const pts=p.points.map(k=>({...k,x:w-k.x}))
-      svg+=skeleton(pts,w/(group?1050:720),p.left,p.value,p.run?.good<p.run?.frames*.75,group?p.id:null)
+      svg+=skeleton(pts,w/(group?1050:720),p.left,p.value,p.issue>0,group?p.id:null,exercise.id==='shoulder'?null:p.anchor??12)
     }
   }
   bones.innerHTML=svg
   for(const p of people)if(elapsed-p.lastFrame>850 && !p.done){
     p.clear()
-    p.cue='Tracking paused. Keep your hips, shoulders and hands visible, then start with your arms down.'
+    p.cue='Tracking paused. '+exercise.start
   }
   showData()
   if(people.length===limit && people.every(p=>p.done))finish()
@@ -327,7 +353,7 @@ function sessions(){
   const stamp=Date.now()
   return people.filter(p=>p.reps.length).map(p=>({
     key:stamp+'-'+p.id,at:stamp,id:p.id,group,demo:demo(),duration:elapsed,
-    goal:demo()?150:prefs.goal,reps:p.reps.slice()
+    ...plan,reps:p.reps.slice()
   }))
 }
 function finish(reason=''){
@@ -339,7 +365,7 @@ function finish(reason=''){
   for(const p of people){
     p.value=null;p.phase=p.done?'Complete':'Finished';p.cue=summaryMessage
   }
-  video.hidden=true;$('shot').hidden=false;$('shot').className='shot down';bones.innerHTML=''
+  video.hidden=true;$('shot').hidden=false;$('shot').className='shot '+photoClass(exercise);$('shot').replaceChildren();bones.innerHTML=''
   controls();fit();showData()
   if(rows.length)openReport(rows)
   else{
@@ -348,86 +374,110 @@ function finish(reason=''){
     openPanel('Session ended','<p>'+msg+'</p>'+actions(button('close','Close'),start()))
   }
 }
-const avg=(rs,k)=>Math.round(mean(rs.map(r=>r[k])))
-const stats=items=>'<div class="statrow">'+items.map(([s,n])=>'<div class="panel"><small>'+s+'</small><strong>'+n+'</strong></div>').join('')+'</div>'
-const sideAvg=(rs,side)=>{const reps=rs.filter(r=>r.arm===side);return reps.length?avg(reps,'peak')+'°':'—'}
 function openReport(rows=sessions(),index=-1,fromHistory=false){
   if(!rows.length)return
-  reportRows=rows
+  reportRows=rows;reportHistory=fromHistory
   reportIndex=index===-1?Math.max(0,rows.findIndex(r=>r.id===current().id)):index
-  const s=rows[reportIndex],rs=s.reps
-  const pick=rows.length>1?'<select id="report-person" class="person-list" aria-label="Participant report">'+rows.map((r,i)=>'<option value="'+i+'" '+(i===reportIndex?'selected':'')+'>Person '+r.id+'</option>').join('')+'</select>':''
+  const s=rows[reportIndex],rs=s.reps,e=byId(s.exercise)
+  const pick=rows.length>1?selectField('report-person','Participant',rows.map((r,i)=>[i,'Person '+r.id]),reportIndex):''
   const counts=['Excellent','Good','Needs work','Poor'].map(g=>[g,rs.filter(r=>grade(r.score)===g).length]).filter(([,n])=>n).map(([g,n])=>n+' '+g.toLowerCase()).join(' · ')
   openPanel(s.demo?'Demo report':'Session report',
-    '<h3>Shoulder Raises'+(s.group?' · Person '+s.id:'')+'</h3><p class="minor">'+
-    (s.demo?'Sample data · Demo reps stay out of your history.':date(s.at)+' · '+s.goal+'° target')+'</p>'+pick+
-    stats([['Reps',rs.length+' / 10'],['Time',timer(s.duration)],['Avg. form',avg(rs,'score')+'%']])+
-    '<p>Average peak angle · Right '+sideAvg(rs,'Right')+' · Left '+sideAvg(rs,'Left')+'</p><p class="minor">'+counts+'</p>'+
-    '<div class="scroll">'+table(rs)+'</div><div class="note"><b>Coach feedback</b><br>'+review(rs)+'</div>'+
-    '<p class="minor">Scores estimate how often your elbow stayed straight and torso stayed upright. These camera estimates are for practice only.</p>'+
+    '<h3>'+e.name+(s.group?' · Person '+s.id:'')+'</h3><p class="minor">'+
+    (s.demo?'Sample data · Demo reps stay out of your history.':date(s.at)+' · '+s.goal+'° target · '+(s.hold??e.hold)+' s hold')+'</p>'+pick+
+    stats([['Reps',rs.length+' / '+limitFor(s)],['Time',timer(s.duration)],['Avg. form',avg(rs,'score')+'%']])+
+    '<p>Average peak angle · '+peaks(rs)+'</p><p class="minor">'+counts+'</p>'+
+    '<div class="scroll">'+table(rs)+'</div><div class="note"><b>Coach feedback</b><br>'+review(rs,e)+'</div>'+
+    '<p class="minor">'+(s.exercise?'The form model checks '+e.checks+'. Scores estimate the share of frames without a flagged issue. The model trained on simulated movements, so use these results for practice only.':'This older report scored elbow and torso alignment.')+'</p>'+
     (!s.demo && !fromHistory && summaryMessage?'<p>'+summaryMessage+'</p>':'')+
-    actions(...(fromHistory?[button('delete','Delete',null,'danger')]:[]),button('csv','Export CSV','download'),button('print','Print / PDF','printer'),button('email','Draft email','mail','primary')),'report')
+    actions(...(fromHistory?[button('delete','Delete',null,'danger')]:[]),button('csv','Export CSV','download'),button('print','Print / PDF','printer'),button('email','Email report','mail','primary')),'report')
 }
-function share(kind){
+function shareCSV(){
   const s=reportRows[reportIndex]
-  const name=(s.demo?'Demo · ':'')+'Shoulder Raises'+(s.group?' · Person '+s.id:'')
-  if(kind==='email'){
-    const text=[name,date(s.at),'Duration '+timer(s.duration)+' · '+s.reps.length+'/10 reps','Target '+s.goal+'° · Average score '+avg(s.reps,'score')+'%',
-      ...s.reps.map((r,i)=>[i+1,r.arm,r.peak+'° peak',r.rom+'° range',r.duration+'s',r.score+'%',grade(r.score)].join(' · ')),
-      review(s.reps),'RehabFlow practice estimates. This is not a clinical assessment.'].join('\n')
-    location.href='mailto:?subject='+encodeURIComponent('RehabFlow · '+name)+'&body='+encodeURIComponent(text)
-    return
-  }
-  const content=['Session,Date,Duration (s),Person,Target (deg),Rep,Arm,Peak (deg),Range (deg),Rep duration (s),Form (%),Grade',
-    ...s.reps.map((r,i)=>[s.demo?'Demo':'Shoulder Raises',new Date(s.at).toISOString(),Math.round(s.duration/1000),s.id,s.goal,i+1,r.arm,r.peak,r.rom,r.duration,r.score,grade(r.score)].join(','))].join('\r\n')
-  const url=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}))
+  const url=URL.createObjectURL(new Blob([csv(s)],{type:'text/csv;charset=utf-8'}))
   const a=document.createElement('a')
-  a.href=url;a.download='rehabflow-'+(s.demo?'demo-':'')+s.key+'.csv';a.click()
+  a.href=url;a.download='rehabflow-'+byId(s.exercise).id+'-'+(s.demo?'demo-':'')+s.key+'.csv';a.click()
   setTimeout(()=>URL.revokeObjectURL(url),15000)
 }
-function route(){
-  const page=['history','progress'].includes(location.hash.slice(1))?location.hash.slice(1):'session'
-  const home=page==='session'
-  document.title='RehabFlow · '+(home?'Shoulder Raises':page==='progress'?'Progress':'History')
-  if(!home && !paused)setPause(true)
-  if(!home)expand(false)
-  document.querySelectorAll('nav a').forEach(el=>{if(el.hash==='#'+page)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')})
-  $('other').hidden=home
-  $('session').hidden=!home
-  if(home){fit();return}
-  let html='<div class="pagehead"><div><h1>'+(page==='history'?'Session history':'Progress')+'</h1><p class="subtitle">Shoulder Raises · Saved on this device</p></div><div class="actions">'+(mode==='live'?button('home','Back to session','camera','primary'):start())+'</div></div>'
-  if(!records.length){
-    html+='<div class="empty panel">'+icon(page==='history'?'history':'chart')+'<h2 style="display:flex;justify-content:center">No saved sessions yet</h2><p>Complete a camera session with saving enabled to see your '+(page==='history'?'rep reports here.':'progress over time.')+' Demo reps are kept separate.</p>'+button('home','View session','camera')+'</div>'
-  }else if(page==='history'){
-    html+='<section class="panel scroll"><table><thead><tr><th>Session date</th><th>Participant</th><th>Reps</th><th>Time</th><th>Avg. form</th><th>Report</th></tr></thead><tbody>'
-    html+=records.map((s,i)=>'<tr><td>'+date(s.at)+'</td><td>'+(s.group?'Person '+s.id:'Solo')+'</td><td>'+s.reps.length+'/10</td><td>'+timer(s.duration)+'</td><td>'+avg(s.reps,'score')+'%</td><td><button class="textbtn" data-action="old" data-index="'+i+'">'+icon('file')+'View report</button></td></tr>').join('')+'</tbody></table></section>'
-  }else{
-    const solo=records.filter(s=>!s.group),rs=solo.flatMap(s=>s.reps)
-    html+=stats([['Solo sessions',solo.length],['Total reps',rs.length],['Average form',rs.length?avg(rs,'score')+'%':'—']])
-    html+='<section class="panel chart"><h2>Form score over time</h2><p class="minor">Last 10 solo sessions · Group reports are available in History.</p>'
-    html+=solo.slice(0,10).reverse().map(s=>'<div class="row"><span>'+new Date(s.at).toLocaleDateString(undefined,{month:'short',day:'numeric'})+'</span><div class="barline"><i style="width:'+avg(s.reps,'score')+'%"></i></div><b>'+avg(s.reps,'score')+'%</b></div>').join('')
-    html+='<p class="note">Average peak angle · Right '+sideAvg(rs,'Right')+' · Left '+sideAvg(rs,'Left')+'</p></section>'
+function sharePanel(){
+  const message=buildMessage(reportRows[reportIndex])
+  openPanel('Email report','<form id="mail-form">'+
+    '<label class="field">Recipient email<input id="recipient" type="email" maxlength="254" autocomplete="off" placeholder="name@example.com" required></label>'+
+    '<b>'+esc(message.subject)+'</b><pre class="mailtext" tabindex="0" id="mail-body">'+esc(message.body)+'</pre>'+
+    '<p class="minor">Your email provider will open a draft with the report in the message. Review the address and press Send there. The link may leave these details in browser history.</p>'+
+    '<div class="mailactions"><button type="submit" value="gmail" class="btn primary">Open Gmail</button><button type="submit" value="outlook" class="btn outlook">Open Outlook</button></div>'+
+    '<div class="email-footer"><button type="button" class="textbtn" data-action="copy">'+icon('copy')+'Copy report</button><button class="textbtn" value="work" type="submit">Outlook for work</button></div>'+
+    '<div role="status" class="minor" id="mail-status"></div></form>'+actions(button('back-report','Back to report')))
+  $('recipient').focus()
+  $('mail-form').onsubmit=event=>{
+    event.preventDefault()
+    const address=$('recipient').value.trim()
+    const provider=event.submitter?.value||'gmail'
+    let url
+    try{url=composeURL(provider,address,message)}catch(error){$('mail-status').textContent=error.message;return}
+    // Invoke synchronously from the user's button click so the draft opens as a normal tab.
+    const a=document.createElement('a')
+    a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer'
+    a.click()
+    $('mail-status').textContent='If the draft did not open, allow pop-ups or copy the report into your email. RehabFlow cannot confirm delivery.'
   }
-  $('other').innerHTML=html
+}
+async function copyReport(){
+  const field=$('mail-body')
+  const status=$('mail-status')
+  try{
+    await navigator.clipboard.writeText(field.textContent)
+    status.textContent='Report copied. Paste it into a new message.'
+  }catch{
+    const range=document.createRange()
+    range.selectNodeContents(field)
+    getSelection().removeAllRanges();getSelection().addRange(range)
+    status.textContent='The report is selected. Copy it using your device’s copy command.'
+  }
+}
+function route(){
+  const [key,id]=location.hash.slice(1).split('/')
+  const page=['session','history','progress'].includes(key)?key:'library'
+  const home=page==='session'
+  const next=id?byId(id):exercise
+  if(home&&next.id!==exercise.id){
+    if(mode==='live'){
+      location.hash=sessionURL()
+      openPanel('A session is in progress','<p>End '+exercise.name+' before switching exercises.</p>'+actions(button('resume','Resume','play'),button('finish','End session','stop','danger')))
+      return
+    }
+    exercise=next
+    reset()
+  }
+  document.title='RehabFlow · '+(home?exercise.name:page==='library'?'Exercise library':page==='progress'?'Progress':'History')
+  if(!home&&!paused)setPause(true)
+  if(!home)expand(false)
+  document.querySelectorAll('nav a').forEach(el=>{if(el.hash.split('/')[0]==='#'+page)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')})
+  $('other').hidden=home||page==='library'
+  $('library').hidden=page!=='library'
+  $('session').hidden=!home
+  if(home){heading();fit();return}
+  if(page==='library'){library();return}
+  recordPage(page,records)
 }
 window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)})
-const guide=()=>openPanel('Exercise guide',
-  '<div class="steps">'+[
-    ['down','Start at rest','Face the camera with both arms by your sides. Keep your hips and hands in frame.'],
-    ['mid','Raise to the side','Slowly lift your right arm out to the side. Keep your shoulders level and your elbow relaxed.'],
-    ['up','Pause and lower','Pause briefly at your approved target, then lower your arm to your side. Complete five reps before switching arms.']
-  ].map(([key,label,detail])=>'<div class="step"><div class="shot '+key+'"></div><div><b>'+label+'</b><p>'+detail+'</p></div></div>').join('')+'</div>'+
-  '<div class="note notice">Follow your clinician’s instructions. Use a comfortable range and stop if you feel pain.</div>'+
-  (mode==='live'?actions(button('close','Close')):actions(button('try','Play demo','play'),start())))
+$('search').addEventListener('input',()=>library())
+function guide(){
+  const ex=exercise
+  openPanel(ex.name,'<div class="guidephoto"><div class="'+photoClass(ex)+'"></div></div>'+
+    '<ol class="guide-steps"><li>'+ex.start+'</li><li>'+cueFor(ex,ex.unit?'Right':'Both')+'</li><li>'+ex.lower+(ex.unit?' Repeat on the other side only if it’s in your plan.':'')+'</li></ol>'+
+    '<p class="minor">Checks '+ex.checks+'. <a class="tiny-link" rel="noreferrer" target="_blank" href="'+ex.ref[1]+'">'+ex.ref[0]+'</a></p>'+
+    '<div class="note notice">Use only the movement, range and hold time your clinician approved. Stop if you feel pain or dizziness.</div>'+
+    (mode==='live'?actions(button('close','Close')):actions(button('try','Play demo','play'),start())))
+}
 function help(){
   openPanel('Help & privacy',[
-    ['How do I start?','Select Start session, choose your target and enable the camera. Keep the camera in front of you at chest level. Lighting should be even and your arms and hips should stay in view.'],
-    ['How does a rep count?','Begin at rest, raise the indicated arm to your selected angle and hold for at least 0.2 seconds. Return to your side. Use only the range your clinician recommended.'],
-    ['How is form scored?','The pose model estimates joint positions. The score is the percentage of tracked movement frames with an elbow angle of at least 160° and a torso tilt of at most 12°. Camera perspective and occlusion can affect readings.'],
-    ['Can I track a group?','Choose the number of people during setup. Stay in the same order and leave space between people. Use the participant menu to see individual counts. Tracking can mix people up if they cross paths. Performance depends on your device.'],
-    ['What is stored?',muted+' When saving is on, the last 150 participant reports are stored in this browser. Anyone using this browser profile could see them. Delete individual reports in History. Group reports are excluded from solo progress.'],
-    ['How do I share results?','Open View report to download a CSV, print a PDF or draft an email. Review the recipient and details before sending. No results are sent automatically.']
-  ].map(([q,a])=>'<details><summary>'+q+'</summary><p>'+a+'</p></details>').join('')+actions(button('about','About RehabFlow'),button('guide','Exercise guide','book','primary')))
+    ['How do I start?','Choose a movement in Exercises. The guide shows where to place your camera. Use Start session to choose a target and check device compatibility.'],
+    ['How does a rep count?','Begin at rest. Reach your selected angle, hold it for the time you set and return to rest. Only move as far as your clinician recommended. If you choose both sides, complete the right side first. Turn between sets for a side view.'],
+    ['What does my score mean?','A pose detector estimates joints. Each exercise uses its own model trained on simulated movements to flag alignment or speed issues. The score is the share of movement frames with no flags. A single camera cannot verify all aspects of a movement. Scores have no clinical validation.'],
+    ['Can I track a group?','Select the number of people. Use the same plan, stay in the same order and leave space. Choose a participant to see individual counts. Crossing paths may mix up results. Group size depends on your device.'],
+    ['What is stored?',muted+' If saving is on, anyone using this browser profile can see the last 150 participant reports. You can delete a report in History. Saved data stays on the site and device where you recorded it.'],
+    ['How do I share a report?','Choose View report, then Email report. Enter one recipient and open Gmail or Outlook. The report is included as message text. If signing in clears the draft, open it again or use Copy report. Nothing is sent until you press Send in your email account.']
+  ].map(([q,a])=>'<details><summary>'+q+'</summary><p>'+a+'</p></details>').join('')+actions(button('about','About RehabFlow'),button('close','Close',null,'primary')))
 }
 function settings(profileOnly){
   openPanel(profileOnly?'Your profile':'Settings',profileOnly?
@@ -438,22 +488,26 @@ document.addEventListener('click',e=>{
   const el=e.target.closest('[data-action]')
   if(!el)return
   switch(el.dataset.action){
-    case 'home':location.hash='session';break
+    case 'filter':library(el.textContent);break
+    case 'show-all':library(categories[0]);break
+    case 'trend':recordPage('progress',records,el.dataset.id);break
+    case 'back-report':openReport(reportRows,reportIndex,reportHistory);break
+    case 'copy':copyReport();break
     case 'close':closePanel();break
     case 'help':help();break
     case 'guide':guide();break
-    case 'about':openPanel('About RehabFlow','<p>RehabFlow is a browser adaptation of the AI Rehabilitation Coach project at Global Academy of Technology. It tracks shoulder raises for individuals and groups.</p><p>MediaPipe or MoveNet estimates joints locally. Movement rules generate the scores and coaching cues. The demo uses staged images and illustrative scores.</p><div class="note notice">An educational prototype for practice. It has not been clinically validated. Follow your physiotherapist’s instructions.</div>'+actions(button('close','Close')));break
+    case 'about':openPanel('About RehabFlow','<p>RehabFlow is a browser adaptation of the AI Rehabilitation Coach project at Global Academy of Technology. It tracks nine exercises for individuals and groups.</p><p>MediaPipe or MoveNet estimates joints locally. Each exercise has a form model trained on simulated movement data. The demonstrations use generated images, illustrations and sample scores.</p><div class="note notice">An educational prototype for practice. It has not been clinically validated. Follow your physiotherapist’s instructions.</div>'+actions(button('close','Close')));break
     case 'settings':settings(false);break
     case 'profile':settings(true);break
     case 'save-profile':prefs.name=$('name').value.trim();save('settings',prefs);profile();closePanel();break
     case 'save-settings':prefs.overlay=$('pose-setting').checked;prefs.sound=$('sound-setting').checked;prefs.save=$('store-setting').checked;save('settings',prefs);profile();closePanel();break
-    case 'pose':prefs.overlay=!prefs.overlay;save('settings',prefs);profile();break
+    case 'pose':prefs.overlay=!prefs.overlay;save('settings',prefs);profile();if(mode==='demo'&&paused&&current().reps.length<total(exercise))renderDemo();break
     case 'sound':prefs.sound=!prefs.sound;save('settings',prefs);profile();chime();toast('Rep chimes '+(prefs.sound?'on':'off'));break
     case 'expand':expand(!stage.classList.contains('big'));break
     case 'start':setup();break
     case 'enable':enable();break
     case 'try':case 'restart':
-      closePanel();location.hash='session';reset();elapsed=0;people=[];mode='demo';renderDemo();setPause(false);break
+      closePanel();location.hash=sessionURL();reset();elapsed=0;people=[];mode='demo';renderDemo();setPause(false);break
     case 'play':
       if(mode==='preview'){elapsed=0;people=[];mode='demo';renderDemo()}
       setPause(!paused);break
@@ -471,12 +525,14 @@ document.addEventListener('click',e=>{
       closePanel();break
     }
     case 'print':window.print();break
-    case 'email':case 'csv':share(el.dataset.action);break
+    case 'email':sharePanel();break
+    case 'csv':shareCSV();break
   }
 })
 document.addEventListener('change',e=>{
+  if(e.target.id==='exercise-filter')recordPage(location.hash.slice(1),records,e.target.value)
   if(e.target.id==='participant'){selected=+e.target.value;viewKey=null;showData()}
   if(e.target.id==='report-person')openReport(reportRows,+e.target.value)
 })
-reset();route()
+library();reset();route()
 

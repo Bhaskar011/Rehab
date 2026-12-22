@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RehabFlow · Shoulder Raises</title>
-  <meta name="description" content="Practice shoulder raises with private, on-device motion tracking, form cues and progress reports. Try a camera-free demonstration.">
+  <title>RehabFlow · Exercise library</title>
+  <meta name="description" content="Practice guided physiotherapy exercises with private, on-device motion tracking, form cues and progress reports. Try a camera-free demonstration.">
   <meta name="theme-color" content="#058574">
   <link rel="icon" href="assets/mark.svg">
   <link rel="preload" href="assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
@@ -13,8 +13,9 @@
 <body>
 <header class="topbar">
   <div class="wrap bar">
-    <a class="brand" href="#session"><img src="assets/mark.svg" width="40" height="40" alt="">RehabFlow</a>
+    <a class="brand" href="#library"><img src="assets/mark.svg" width="40" height="40" alt="">RehabFlow</a>
     <nav aria-label="Main">
+      <a href="#library"><i data-i="grid"></i>Exercises</a>
       <a href="#session"><i data-i="camera"></i>Session</a>
       <a href="#history"><i data-i="history"></i>History</a>
       <a href="#progress"><i data-i="chart"></i>Progress</a>
@@ -28,11 +29,20 @@
   </div>
 </header>
 <main class="wrap">
-  <div id="session">
+  <section id="library">
+    <div class="pagehead">
+      <div><h1>Exercise library</h1><p>Choose an exercise for guided practice with live form feedback.</p></div>
+      <label class="search"><i data-i="search"></i><input id="search" type="search" aria-label="Search exercises" placeholder="Search exercises"></label>
+    </div>
+    <div id="filters" role="group" aria-label="Body area"></div>
+    <div id="cards" aria-live="polite"></div>
+    <p class="note library-note">Follow your physiotherapist’s plan. These practice exercises are not treatment recommendations for an injury. Stop if you feel pain or dizziness.</p>
+  </section>
+  <div id="session" hidden>
     <div class="pagehead">
       <div>
-        <h1>Shoulder Raises</h1>
-        <div class="subtitle"><i data-i="body"></i>Upper body <span class="sep"></span><i data-i="repeat"></i>5 reps per arm</div>
+        <h1 id="session-title">Shoulder Raises</h1>
+        <div class="subtitle" id="prescription"><i data-i="body"></i>Upper body <span class="sep"></span><i data-i="repeat"></i>5 reps per arm</div>
       </div>
       <div class="actions" id="main-actions"></div>
     </div>
@@ -48,6 +58,7 @@
           <button class="glass" data-action="pose" title="Toggle pose overlay" aria-label="Pose overlay" aria-pressed="true"><i data-i="pose"></i></button>
           <button class="glass" data-action="expand" title="Expand view" aria-label="Expand view"><i data-i="expand"></i></button>
         </div>
+        <div id="live-caption"></div>
         <div class="stage-bottom" id="stage-actions"></div>
       </section>
       <div class="side">
@@ -56,7 +67,7 @@
           <div id="people" hidden></div>
           <div id="arms"></div>
           <div class="reading">
-            <div><div class="label"><i data-i="angle"></i>Shoulder angle</div><strong id="angle"></strong></div>
+            <div><div class="label"><i data-i="angle"></i><span id="metric">Shoulder angle</span></div><strong id="angle"></strong></div>
             <div><div class="label"><i data-i="activity"></i>Movement</div><strong id="phase"></strong></div>
           </div>
         </section>

@@ -1,0 +1,281 @@
+{
+  "shoulder": {
+    "train_frames": 28800,
+    "test_frames": 7200,
+    "synthetic_balanced_accuracy": 0.9677,
+    "confusion": [
+      [
+        4469,
+        17,
+        22,
+        24
+      ],
+      [
+        32,
+        1108,
+        0,
+        0
+      ],
+      [
+        41,
+        0,
+        735,
+        0
+      ],
+      [
+        26,
+        0,
+        0,
+        726
+      ]
+    ]
+  },
+  "extension": {
+    "train_frames": 28800,
+    "test_frames": 7200,
+    "synthetic_balanced_accuracy": 0.9591,
+    "confusion": [
+      [
+        4356,
+        23,
+        24,
+        15
+      ],
+      [
+        43,
+        1105,
+        0,
+        0
+      ],
+      [
+        53,
+        0,
+        781,
+        0
+      ],
+      [
+        39,
+        0,
+        0,
+        761
+      ]
+    ]
+  },
+  "squat": {
+    "train_frames": 28800,
+    "test_frames": 7200,
+    "synthetic_balanced_accuracy": 0.9625,
+    "confusion": [
+      [
+        4642,
+        23,
+        16,
+        27
+      ],
+      [
+        34,
+        942,
+        0,
+        0
+      ],
+      [
+        29,
+        0,
+        811,
+        0
+      ],
+      [
+        45,
+        0,
+        0,
+        631
+      ]
+    ]
+  },
+  "bend": {
+    "train_frames": 28800,
+    "test_frames": 7200,
+    "synthetic_balanced_accuracy": 0.965,
+    "confusion": [
+      [
+        4776,
+        27,
+        17,
+        24
+      ],
+      [
+        28,
+        874,
+        0,
+        0
+      ],
+      [
+        36,
+        0,
+        740,
+        0
+      ],
+      [
+        33,
+        0,
+        0,
+        645
+      ]
+    ]
+  },
+  "bridge": {
+    "train_frames": 28800,
+    "test_frames": 7200,
+    "synthetic_balanced_accuracy": 0.9654,
+    "confusion": [
+      [
+        4502,
+        11,
+        33,
+        14
+      ],
+      [
+        23,
+        889,
+        0,
+        0
+      ],
+      [
+        33,
+        0,
+        897,
+        0
+      ],
+      [
+        52,
+        0,
+        0,
+        746
+      ]
+    ]
+  },
+  "abduction": {
+    "train_frames": 28800,
+    "test_frames": 7200,
+    "synthetic_balanced_accuracy": 0.9655,
+    "confusion": [
+      [
+        4627,
+        20,
+        13,
+        16
+      ],
+      [
+        34,
+        988,
+        0,
+        0
+      ],
+      [
+        29,
+        3,
+        658,
+        0
+      ],
+      [
+        39,
+        0,
+        0,
+        773
+      ]
+    ]
+  },
+  "hip": {
+    "train_frames": 28800,
+    "test_frames": 7200,
+    "synthetic_balanced_accuracy": 0.9615,
+    "confusion": [
+      [
+        4665,
+        18,
+        21,
+        18
+      ],
+      [
+        38,
+        954,
+        0,
+        0
+      ],
+      [
+        35,
+        0,
+        663,
+        0
+      ],
+      [
+        42,
+        0,
+        0,
+        746
+      ]
+    ]
+  },
+  "neck": {
+    "train_frames": 28800,
+    "test_frames": 7200,
+    "synthetic_balanced_accuracy": 0.965,
+    "confusion": [
+      [
+        4389,
+        29,
+        21,
+        29
+      ],
+      [
+        33,
+        975,
+        0,
+        0
+      ],
+      [
+        24,
+        0,
+        726,
+        0
+      ],
+      [
+        56,
+        0,
+        0,
+        918
+      ]
+    ]
+  },
+  "curl": {
+    "train_frames": 28800,
+    "test_frames": 7200,
+    "synthetic_balanced_accuracy": 0.9634,
+    "confusion": [
+      [
+        4366,
+        30,
+        33,
+        23
+      ],
+      [
+        34,
+        938,
+        0,
+        0
+      ],
+      [
+        31,
+        1,
+        738,
+        0
+      ],
+      [
+        50,
+        1,
+        0,
+        955
+      ]
+    ]
+  }
+}

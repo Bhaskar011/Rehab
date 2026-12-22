@@ -11,7 +11,8 @@ test('angle and grade boundaries',()=>{
 })
 test('ten complete cycles switch after five and cap at ten',()=>{
   const p=new Tracker(1)
-  for(let n=0;n<12;n++) sequence(p,cycle,n*1500)
+  // Allow a controlled cadence now that movement speed contributes to form.
+  for(let n=0;n<12;n++) cycle.forEach((a,i)=>p.sample(a,175,5,n*4500+i*300))
   assert.equal(p.reps.length,10)
   assert.equal(p.reps[4].arm,'Right')
   assert.equal(p.reps[5].arm,'Left')
