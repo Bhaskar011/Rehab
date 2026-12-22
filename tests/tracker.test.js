@@ -54,3 +54,14 @@ test('demo overlays are finite on either side',()=>{
   }
 })
 
+
+import {decodePose} from '../movenet.js'
+test('MoveNet shoulder coordinates map to the same tracker after cropping',()=>{
+  const row=Array(56).fill(0)
+  row.splice(18,3,.25,.5,.85)
+  const pts=decodePose(row,.2,.5)
+  assert.equal(pts[12].x,.45)
+  assert.equal(pts[12].y,.25)
+  assert.equal(pts[12].visibility,1)
+  assert.equal(pts[11].visibility,0)
+})

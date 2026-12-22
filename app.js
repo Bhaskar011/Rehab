@@ -192,12 +192,21 @@ function warmModel(){
         const image=new Image()
         image.src=new URL('assets/shoulder.png',import.meta.url).href
         await image.decode()
-        detector=await loadModel(1)
         const sample=document.createElement('canvas')
         sample.width=640;sample.height=427
         sample.getContext('2d').drawImage(image,0,0,sample.width,sample.height)
-        const result=detector.detectForVideo(sample,performance.now())
-        return {detector,verified:!!result.landmarks[0]?.[12]}
+        const verify=()=>!!detector.detectForVideo(sample,performance.now()).landmarks[0]?.[12]
+        if(document.createElement('canvas').getContext('webgl2')){
+          try{
+            detector=await loadModel(1)
+            if(verify())return {detector,verified:true}
+          }catch{/* A browser may expose WebGL without supporting MediaPipe. */}
+          detector?.close()
+          detector=null
+        }
+        const {loadMoveNet}=await import('./movenet.js')
+        detector=await loadMoveNet(1)
+        return {detector,verified:verify()}
       }catch{
         detector?.close()
         return {}
@@ -433,7 +442,7 @@ document.addEventListener('click',e=>{
     case 'close':closePanel();break
     case 'help':help();break
     case 'guide':guide();break
-    case 'about':openPanel('About RehabFlow','<p>RehabFlow is a browser adaptation of the AI Rehabilitation Coach project at Global Academy of Technology. It tracks shoulder raises for individuals and groups.</p><p>MediaPipe Pose Landmarker estimates joints locally. Movement rules generate the scores and coaching cues. The demo uses staged images and illustrative scores.</p><div class="note notice">An educational prototype for practice. It has not been clinically validated. Follow your physiotherapist’s instructions.</div>'+actions(button('close','Close')));break
+    case 'about':openPanel('About RehabFlow','<p>RehabFlow is a browser adaptation of the AI Rehabilitation Coach project at Global Academy of Technology. It tracks shoulder raises for individuals and groups.</p><p>MediaPipe or MoveNet estimates joints locally. Movement rules generate the scores and coaching cues. The demo uses staged images and illustrative scores.</p><div class="note notice">An educational prototype for practice. It has not been clinically validated. Follow your physiotherapist’s instructions.</div>'+actions(button('close','Close')));break
     case 'settings':settings(false);break
     case 'profile':settings(true);break
     case 'save-profile':prefs.name=$('name').value.trim();save('settings',prefs);profile();closePanel();break
