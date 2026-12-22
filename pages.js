@@ -3,7 +3,8 @@ import {avg,date,limitFor,peaks,timer} from './reports.js'
 import {icon} from './icons.js'
 
 const $=id=>document.getElementById(id)
-let area=categories[0],filter='all'
+let area=categories[0]
+const filters={history:'all',progress:'all'}
 export const stats=items=>'<div class="statrow">'+items.map(([s,n])=>'<div class="panel"><small>'+s+'</small><strong>'+n+'</strong></div>').join('')+'</div>'
 export function library(nextArea){
   if(nextArea){
@@ -21,7 +22,8 @@ export function library(nextArea){
   ).join('')||'<div class="empty panel span-all"><h2>No matching exercises</h2><p>Try a different exercise or body area.</p><button class="btn" data-action="show-all">Clear filters</button></div>'
 }
 export function recordPage(page,records,next){
-  if(next)filter=next
+  if(next)filters[page]=next
+  const filter=filters[page]
   const history=page==='history',chosen=byId(filter)
   const selected=records.map((r,index)=>({...r,index})).filter(r=>filter==='all'||byId(r.exercise).id===filter)
   const solo=selected.filter(s=>!s.group),rs=solo.flatMap(s=>s.reps)

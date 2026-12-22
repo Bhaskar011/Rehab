@@ -100,7 +100,7 @@ details{border-top:1px solid var(--border);padding:12px 0}summary{font-weight:65
 #cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
 .tile{overflow:hidden;position:relative;display:block;text-align:left;transition:box-shadow .2s,border-color .2s}
 .tile:hover{border-color:#83bfb5;box-shadow:0 5px 16px #153d4420}
-.tile .cover{aspect-ratio:1.61;position:relative;overflow:hidden;background:#e2edea}
+.tile .cover{aspect-ratio:1.5;position:relative;overflow:hidden;background:#e2edea}
 .photo{background-image:url('assets/mobility.png');background-size:200.55% 200.55%;background-position:top left;aspect-ratio:1.5;width:100%;display:block;position:relative}
 .p4,.p5,.p6,.p7{background-image:url('assets/strength.png')}
 .p1,.p5{background-position:top right}.p2,.p6{background-position:bottom left}.p3,.p7{background-position:bottom right}
@@ -152,7 +152,7 @@ details{border-top:1px solid var(--border);padding:12px 0}summary{font-weight:65
  nav a{font-size:.86rem;gap:5px}.bar nav a{padding-inline:0}
  .tile .caption{padding:15px}.tile .meta{font-size:.82rem}.tile .jump{width:35px;height:35px}
  .plan-grid{gap:10px}.plan-grid .field{font-size:.85rem}.plan-grid select{font-size:.91rem;padding-left:8px;padding-right:25px}
- .tile .cover{aspect-ratio:1.65}
+ .tile .cover{aspect-ratio:1.5}
  .prog{flex-wrap:wrap}
 }
 @media(max-width:610px){#cards{grid-template-columns:1fr}.tile .jump{width:40px;height:40px}.tile h2{font-size:1.15rem}.tile .meta{font-size:.9rem;gap:7px}.tile .caption{padding:16px 18px 17px}.bar{grid-template-rows:62px 56px}.bar nav a{flex-direction:column;font-size:.8rem;gap:3px}.bar nav a svg{height:18px}.header .tools{gap:0}}

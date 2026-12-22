@@ -33,10 +33,6 @@ export function skeleton(points,k,activeLeft,value,alert=false,who=null,anchor=n
   }
   const pairs=[[16,14],[14,12],[12,11],[11,13],[13,15],[11,23],[23,24],[24,12],[23,25],[25,27],[24,26],[26,28]]
   if(anchor===0)pairs.push([2,5],[7,8])
-  if(anchor!==null && visible(points[anchor]) && Number.isFinite(value)){
-    const p=points[anchor]
-    graphic+=pill(p.x+(activeLeft?1:-1)*58*k,p.y-12*k,Math.round(value)+'°',k)
-  }
   const ids=new Set()
   for(const [i,j] of pairs){
     if(!visible(points[i])||!visible(points[j]))continue
@@ -45,6 +41,10 @@ export function skeleton(points,k,activeLeft,value,alert=false,who=null,anchor=n
     graphic+='<path d="M'+a.x+' '+a.y+' L'+b.x+' '+b.y+'" fill="none" stroke="'+tint+'" stroke-width="'+(k*3.4)+'" stroke-linecap="round"/>'
   }
   for(const i of ids)graphic+=dot(points[i],(points[i]===shoulder?7.6:6.5)*k,points[i]===shoulder?'#00bda4':'#09d6b1')
+  if(anchor!==null && visible(points[anchor]) && Number.isFinite(value)){
+    const p=points[anchor]
+    graphic+=pill(p.x+(activeLeft?1:-1)*58*k,p.y-31*k,Math.round(value)+'°',k)
+  }
   if(who && visible(shoulder))graphic+=pill(shoulder.x,shoulder.y-40*k,'P'+who,k)
   return graphic
 }

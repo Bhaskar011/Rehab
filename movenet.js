@@ -35,9 +35,26 @@ export function decodePose(row,start=0,span=1){
 export async function loadMoveNet(capacity){
   runtime??=init().catch(err=>{runtime=null;throw err})
   const tf=await runtime
-  const model=await tf.loadGraphModel(root+'model.json')
+  let model=await tf.loadGraphModel(root+(capacity===1?'solo/model.json':'model.json'))
   const canvas=document.createElement('canvas')
   const context=canvas.getContext('2d',{willReadFrequently:true})
+  // SinglePose uses a square image. Pad instead of distorting the angles.
+  function solo(source){
+    const w=source.videoWidth||source.width,h=source.videoHeight||source.height
+    const ratio=192/Math.max(w,h),width=w*ratio,height=h*ratio
+    const x=(192-width)/2,y=(192-height)/2
+    if(canvas.width!==192||canvas.height!==192){canvas.width=192;canvas.height=192}
+    context.fillStyle='black'
+    context.fillRect(0,0,192,192)
+    context.drawImage(source,x,y,width,height)
+    const row=tf.tidy(()=>model.execute(tf.browser.fromPixels(canvas).expandDims()).arraySync()[0][0].flat())
+    const pts=decodePose(row)
+    pts.forEach(p=>{
+      p.x=(p.x*192-x)/width;p.y=(p.y*192-y)/height
+      if(p.x<0||p.x>1||p.y<0||p.y>1)p.visibility=0
+    })
+    return (pts[11].visibility>=.5 || pts[12].visibility>=.5)?[pts]:[]
+  }
   function detect(source,start,span){
     const w=source.videoWidth || source.width
     const h=source.videoHeight || source.height
@@ -51,8 +68,16 @@ export async function loadMoveNet(capacity){
     return rows.filter(row=>row[55]>.21).map(row=>decodePose(row,start,span))
   }
   return {
-    async setOptions({numPoses}){capacity=numPoses},
+    async setOptions({numPoses}){
+      if((numPoses===1)!==(capacity===1)){
+        const replacement=await tf.loadGraphModel(root+(numPoses===1?'solo/model.json':'model.json'))
+        model.dispose()
+        model=replacement
+      }
+      capacity=numPoses
+    },
     detectForVideo(source){
+      if(capacity===1)return {landmarks:solo(source)}
       if(capacity<=6)return {landmarks:detect(source,0,1).slice(0,capacity)}
       // The model handles up to six people per crop. Split larger groups into overlapping halves.
       const middle=pts=>(pts[11].x+pts[12].x)/2

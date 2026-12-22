@@ -11,10 +11,10 @@ export function buildMessage(s){
   const subject='RehabFlow report - '+name
   const body=['RehabFlow | '+name,s.demo?'Demonstration data only':date(s.at),
     'Reps: '+rs.length+'/'+limitFor(s)+' | Session: '+timer(s.duration),
-    'Target: '+s.goal+' deg | Average form: '+avg(rs,'score')+'%',
+    'Target: '+s.goal+'° | Average form: '+avg(rs,'score')+'%',
     'Average peak: '+peaks(rs),
-    '', 'Rep | Side | Peak | Range | Time | Form',
-    ...rs.map((r,i)=>[i+1,r.arm,r.peak+'°',r.rom+'°',r.duration+'s',r.score+'%'].join(' | ')),
+    '', 'Rep | Side | Peak (deg) | Range (deg) | Time | Form',
+    ...rs.map((r,i)=>[i+1,r.arm,r.peak,r.rom,r.duration+'s',r.score+'%'].join(rs.length>10?'|':' | ')),
     '', 'Feedback: '+review(rs,ex),'Practice estimates only. Not a clinical assessment.'].join('\r\n')
   return {subject,body}
 }

@@ -26,7 +26,7 @@ const offset=([x,y],a,l)=>[x+Math.sin(rad*a)*l,y+Math.cos(rad*a)*l]
 const line=(pts,w,color)=>'<polyline points="'+pts.join(' ')+'" fill="none" stroke="'+color+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round"/>'
 const disk=([x,y],r,fill)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'"/>'
 const ink='#233953',skin='#c88d68',shirt='#018878',wood='#a8825d'
-function shape(id,f,left,overlay){
+function shape(id,f,left,overlay,value){
   const profile=['extension','hip','curl','squat','bridge'].includes(id)
   let bg='',body='',markers='',face
   function limb(pts,w,col,active=false){
@@ -45,15 +45,16 @@ function shape(id,f,left,overlay){
   }
   if(!profile){
     const d=left?1:-1
-    const lean=id==='bend'?d*f*18:0
-    const center=[389,254],neck=offset(center,180-lean,138),headTilt=id==='neck'?-d*f*19:-lean
+    const lean=id==='bend'?d*value:0
+    const center=[389,254],neck=offset(center,180-lean,138),headTilt=id==='neck'?-d*value:-lean
     const support=id==='abduction'
     if(support)chair(d===1?252:486,347)
-    if(id==='neck')chair(424,282)
+    if(id==='neck'){bg+=line([[317,194],[317,302],[461,302],[461,194]],16,wood)+line([[330,302],[330,446]],13,wood)+line([[448,302],[448,446]],13,wood)}
     for(const k of [-1,1]){
-      const hip=[389+k*28,254],a=support&&k===d?d*f*27:k*3
-      const knee=offset(hip,a,88),foot=offset(knee,a,92)
+      const hip=[389+k*28,254],a=support&&k===d?d*value:k*3
+      const knee=id==='neck'?[389+k*38,293]:offset(hip,a,88),foot=offset(knee,a,id==='neck'?139:92)
       limb([hip,knee,foot],32,ink,support&&k===d)
+      if(id==='neck')limb([hip,knee],38,'#304964')
       limb([foot,[foot[0]+k*13,foot[1]+6]],18,'#51667b')
     }
     limb([center,neck],73,shirt,id==='bend')
@@ -67,7 +68,7 @@ function shape(id,f,left,overlay){
     }
   }else if(id==='bridge'){
     bg+=line([[118,441],[669,441]],17,'#8db9b6')
-    const s=[230,397],h=offset(s,90+f*27,163)
+    const s=[230,397],h=offset(s,90+f*24,163)
     const foot=[546,421]
     const len=Math.hypot(foot[0]-h[0],foot[1]-h[1]),lift=Math.sqrt(Math.max(0,149**2-len**2/4))
     const knee=[(foot[0]+h[0])/2+(foot[1]-h[1])/len*lift,(foot[1]+h[1])/2-(foot[0]-h[0])/len*lift]
@@ -78,26 +79,30 @@ function shape(id,f,left,overlay){
     if(overlay)markers=line([s,h,knee,foot],4,'#30efd5')+[s,h,knee,foot].map(pt=>disk(pt,7,'#fff')).join('')
   }else{
     const seated=id==='extension',sq=id==='squat',supported=sq||id==='hip'
-    let foot=[375,434],knee=offset(foot,sq?180-f*16:180,96),hip=offset(knee,sq?180+f*29:180,97)
+    let foot=[375,434],knee=offset(foot,sq?180-value*.35:180,96),hip=offset(knee,sq?180+value*.65:180,97)
     if(seated){
       chair(372,360)
       bg='<g transform="translate(650 0) scale(-1 1)">'+bg+'</g>'
-      hip=[319,334];knee=[416,334];foot=offset(knee,83*f,98)
+      hip=[319,334];knee=[416,334];foot=offset(knee,value-90,98)
       limb([hip,[407,334],[398,432]],29,'#61768a')
+      limb([[398,432],[419,434]],18,'#889bab')
     }
-    if(supported)chair(503,348)
+    if(supported){
+      chair(503,348)
+      bg='<g transform="translate(1056 0) scale(-1 1)">'+bg+'</g>'
+    }
     if(id==='hip'){
       limb([hip,knee,foot],31,'#61768a')
-      knee=offset(hip,-f*24,97);foot=offset(knee,-f*24,96)
+      knee=offset(hip,-value,97);foot=offset(knee,-value,96)
     }
     const shoulder=offset(hip,180-(sq?f*19:0),127)
     limb([hip,knee,foot],33,ink,seated||sq||id==='hip')
-    limb([foot,[foot[0]+23,foot[1]+2]],19,'#526580')
+    limb([foot,offset(foot,seated?value:90,23)],19,'#526580')
     limb([hip,shoulder],54,shirt)
-    const elbow=offset(shoulder,supported?58:0,78)
-    const wrist=supported?[528,236]:offset(elbow,id==='curl'?f*123:0,75)
+    const elbow=offset(shoulder,supported?58:seated?11:0,78)
+    const wrist=supported?[528,236]:offset(elbow,id==='curl'?value:seated?14:0,75)
     limb([shoulder,elbow,wrist],21,skin,id==='curl')
-    limb([shoulder,offset(shoulder,supported?58:0,22)],27,shirt)
+    limb([shoulder,offset(shoulder,supported?58:seated?11:0,29)],27,shirt)
     head([shoulder[0],shoulder[1]-19])
   }
   return '<svg viewBox="0 0 768 512" role="img" aria-label="Movement demonstration"><rect width="768" height="512" fill="#dbeee9"/><ellipse cx="384" cy="452" rx="246" ry="13" fill="#15354f" opacity=".08"/><g '+(profile&&left?'transform="translate(768 0) scale(-1 1)"':'')+'>'+bg+body+face+markers+'</g></svg>'
@@ -130,7 +135,7 @@ export function demonstration(ex,elapsed,isPreview,overlay){
     angle=Math.round(ex.base+f*(ex.goal+[2,1,3,2,0][count%5]-ex.base))
     phase=f===0?'Ready':f===1?'Hold':part<1900?ex.phases[0]:ex.phases[1]
     cls='shot diagram'
-    inner=shape(ex.id,f,left,overlay)
+    inner=shape(ex.id,f,left,overlay,angle)
   }
   const cue=done?'Demo complete. Start a session when you’re ready to use your camera.':
     phase==='Ready'?ex.start:phase==='Hold'?'Pause only if comfortable, then return slowly.':
